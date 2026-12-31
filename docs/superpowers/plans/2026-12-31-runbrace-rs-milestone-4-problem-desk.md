@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development. One implementer per task, an independent review per task, the controller commits. Steps use checkbox (`- [ ]`) syntax.
 
-**Status:** decision [0022](../../decisions/0022-problem-desk.md) was accepted by the owner on 2026-12-31. Nothing is built.
+**Status:** decision [0022](../../decisions/0022-problem-desk.md) was accepted by the owner on 2026-12-31. Nothing is built. Corrected on 2026-12-31 with the owner's approval: when a reading is held (Task 4), what a question's sign and its rest cover and which keys questions have (Task 5, with one column in Task 1), and the test that nothing waits without an end (Task 2). On the same day, also with the owner's approval, fitted to the milestone 3 plan: base and baseline, the order of migrations, the container's health check (Task 9), the runbook and its rehearsal (new Task 10), the report (now Task 11) and the steps of going live.
 
 **Goal:** Runbrace gets a second half, the *desk*: it reads an open-problem ledger, sorts every entry by the operator's rules, shows one page with buttons, sends uncertain cases to an outside adviser, and hands proven or approved fixes to the system that carries them out.
 
@@ -10,7 +10,7 @@
 
 **Tech stack:** unchanged. Rust 1.100.1, PostgreSQL 18, SQLx, Tokio, hyper. No new dependency. Two new workspace crates.
 
-**Spec:** [problem desk design](../specs/2026-12-31-runbrace-problem-desk-design.md), on top of the design of the Rust service (2026-12-10) with its amendments. The Rust workspace `runbrace-rs` and that design are not published yet; file names below refer to them.
+**Spec:** [problem desk design](../specs/2026-12-31-runbrace-problem-desk-design.md), on top of the design of the Rust service (2026-12-10) with its amendments. The Rust workspace `runbrace-rs`, that design and the milestone 3 plan are not published yet; file names below refer to them.
 
 **Scope note:** The design covers several systems, so this is a series. This document details milestone **4a**, which works by itself. 4b to 4g are outlined with the decisions that bind them; each gets its own plan and approval, because each depends on what the one before shows.
 
@@ -20,7 +20,7 @@
 
 | Milestone | What the owner gets | Approval |
 | --- | --- | --- |
-| 3 (already planned in the service design) | Runbrace runs on the host for the first time, read-only | its own plan; yes for the host |
+| 3 | Runbrace runs on the host for the first time, read-only | its own plan (`2026-12-31-runbrace-rs-milestone-3.md`); each step on the host its own yes |
 | **4a** | page, sorter, buttons, daily summary | building is offline; going live is its own yes |
 | 4b | uncertain and unknown cases go to the adviser; answers are shown | yes; a second yes after a week |
 | 4c | orders and results; first recipe: close finished entries | yes; a second yes after a week of "would have done" |
@@ -29,7 +29,7 @@
 | 4f | deletion questions with PIN | yes |
 | 4g | old helpers out | yes |
 
-- 4a can be built offline before milestone 3 is live. It cannot go live before it: it needs Runbrace's database, its backup and a signed image on the host.
+- 4a is built offline, after the offline part of milestone 3 (3a) is merged and not beside it: both change the report code and use the one test database. It can be built during the waiting days of the live part (3b). It cannot go live before milestone 3: it needs Runbrace's database, its backup and a signed image on the host.
 - The old milestones 4 (pull counts) and 5 (validated-acceptance events) move behind this one as 5 and 6. Both kinds are already in the ledger that the desk reads.
 - The adviser's trial (one made-up case, nothing of Runbrace involved) can run at any time.
 
@@ -51,25 +51,25 @@ Decision 0022 says what the desk may and may not do. In short: it reads, sorts, 
 
 ## Global constraints
 
-- Base: local `main` at `a4dbe40`. Work on a new branch `milestone-4a`. Nothing is pushed.
+- Base: local `main` with milestone 3a merged. Work on a new branch `milestone-4a`. Nothing is pushed. Line numbers, line counts and the test count of this plan were taken at `a4dbe40`; Task 1, step 1 checks them again.
 - Offline only. No dependency, `Cargo.lock` entry of an outside crate, `deny.toml`, toolchain or image change. Two workspace members are added; their edges use crates that are already locked.
 - Runbrace stays generic: no host, path, application, title or folder name of a deployment in code, docs, defaults or tests. Integrations are named by role: *ledger*, *adviser*, *executor*, *operator*. `cargo xtask neutral-scan` must stay green; mind its word list when naming things.
 - "Something is deleted for good without the user's own tap" must never happen. 4a hands over no order at all.
 - The ledger is read in a `READ ONLY` transaction with `statement_timeout` 10 s, at most 5000 rows, by a login role that has only `SELECT`.
 - The desk's role reaches the schema `runbrace_desk` and `SELECT` on `runbrace.schema_migration`, nothing else.
-- Applied migrations are never edited. 4a adds one: `20261231000000_desk.sql`, in `MIGRATIONS`, `current.sql` and the history rows. A stable sort after `20261225000000_bulk_replay` is required.
+- Applied migrations are never edited. 4a adds one: `20261231000000_desk.sql`, in `MIGRATIONS`, `current.sql` and the history rows. A stable sort after `20261225000000_bulk_replay` is required, and after every other migration that is applied on the host when 4a merges. Until the desk's migration is applied anywhere but in a test database, it may be renamed for that; afterwards never.
 - Files that are not tests: at most 700 lines. `crates/runbrace/src/cli.rs` (646) and `serve/mod.rs` (662) are nearly full: desk code goes into new modules.
 - No ledger text, answer, URL, token or free error text in logs or metrics. Log lines carry a key, a code and counts.
 - 4a deletes no row of the desk. A clean-up of old ones comes with a later milestone.
 - No clock reading inside pure code; every instant is a parameter. Tests do not compare two clocks.
-- Every task ends with `cargo xtask check` green (baseline: 1530 tests on `a4dbe40`). One cargo command at a time. Named tests are part of the contract; a new test binary gets its row in `SUITES`.
+- Every task ends with `cargo xtask check` green (baseline: the count in the G3 report of milestone 3a). One cargo command at a time. Named tests are part of the contract; a new test binary gets its row in `SUITES`.
 - Commits: signed, by the controller, after a clean review. Merging to `main` is asked first.
 
 ## Review focus
 
-1. A ledger that answers with zero rows, or half of them, because a job is just rewriting it: nothing disappears from the page after one such reading (Task 4).
+1. A ledger of any size that answers with zero rows, or half of them, because a job is just rewriting it: nothing disappears from the page after one such reading (Task 4).
 2. A title from a stranger with markup, emoji, invisible or right-to-left characters: shown as harmless text (Task 7).
-3. A tap on a page that was left open while the question changed or closed: nothing is noted, the page says "This question is closed" (Task 5, Task 7).
+3. A tap on a page that was left open while the question changed or closed, also when it still concerns the same entries: nothing is noted, the page says "This question is closed" (Task 5, Task 7).
 4. A broken rules file after an edit: the last good rules keep working, the page and readiness say so (Task 9).
 5. The first run finds 30 old questions, or the phone message of a day gets lost: one message, and nothing is lost (Task 8).
 
@@ -100,7 +100,7 @@ Decision 0022 says what the desk may and may not do. In short: it reads, sorts, 
 
 **Files:**
 - Create: `crates/runbrace-desk/`, `crates/runbrace-desk-store/`, `crates/runbrace-store/migrations/20261231000000_desk.sql`
-- Modify: `Cargo.toml` (members), `current.sql`, `crates/runbrace-store/src/migrate.rs`, `crates/runbrace-testkit/src/pg.rs`, `scripts/test-postgres.{ps1,sh}`, `BACKUP.md`, `DEPENDENCIES.md`, `xtask` (`restore-test`)
+- Modify: `Cargo.toml` (two path entries in `[workspace.dependencies]`; `members` has `crates/*` already), `current.sql`, `crates/runbrace-store/src/migrate.rs`, `crates/runbrace-testkit/src/pg.rs`, `scripts/test-postgres.{ps1,sh}`, `BACKUP.md`, `DEPENDENCIES.md`, `xtask` (`restore-test`)
 - Controller, in the docs repository: the amendment to sections 2, 3 and 16 of the service design (written with 0022)
 
 **Interfaces:**
@@ -122,6 +122,7 @@ CREATE TABLE runbrace_desk.reading (
 CREATE TABLE runbrace_desk.question (
     id uuid PRIMARY KEY, question_key text NOT NULL, sign text NOT NULL,
     title text NOT NULL, body text NOT NULL, buttons jsonb NOT NULL, recommended text,
+    covers text[] NOT NULL,                    -- the entries it is about; "Leave it" rests on these
     opened_at timestamptz NOT NULL, closed_at timestamptz);
 CREATE UNIQUE INDEX question_one_open ON runbrace_desk.question (question_key) WHERE closed_at IS NULL;
 CREATE TABLE runbrace_desk.answer (
@@ -132,7 +133,7 @@ CREATE TABLE runbrace_desk.summary (
     id uuid PRIMARY KEY, day date NOT NULL UNIQUE, through timestamptz NOT NULL, sent_at timestamptz NOT NULL);
 ```
 
-- [ ] **Step 1:** Controller: an independent reviewer checks this plan against the code at `a4dbe40`; findings are settled before any code.
+- [ ] **Step 1:** Controller: an independent reviewer checks this plan against the code at the base; findings are settled before any code.
 - [ ] **Step 2: Failing tests** in `crates/runbrace-desk-store/tests/privileges.rs`
 
 ```rust
@@ -160,8 +161,14 @@ assert!(require_current_schema(&db.desk).await.is_ok());
 ```rust
 pub struct Entry { pub origin: String, pub key: String, pub status: String, pub category: String,
                    pub reason: String, pub title: String, pub since: UtcSecond, pub last_seen: UtcSecond }
+impl Entry {
+    /// `entry:` and the SHA-256 of ledger, origin and key, each with its length in front. It
+    /// holds no text of the ledger, so it may stand in a log line.
+    pub fn tag(&self, ledger: &str) -> String;
+}
 pub enum Pile { Waits, Recipe, Adviser, Owner }
 pub enum CameUp { Date, Limit, Conflict }
+/// `cause` is `None` when no rule fits, and for a `Conflict`, where no single cause holds.
 pub struct Sorted { pub cause: Option<String>, pub pile: Pile, pub came_up: Option<CameUp> }
 pub struct Cause { pub id: String, pub pile: Pile, pub recipe: Option<String>, pub name: String,
                    pub text: String, pub until: Option<UtcSecond>, pub limit: Option<u32> }
@@ -209,15 +216,33 @@ assert_eq!(with_entries(181, &waits), (Pile::Owner, Some(CameUp::Limit)));
 assert_eq!(two_equal_rules(), (Pile::Owner, Some(CameUp::Conflict)));
 assert_eq!(exact_key_against_long_prefix_with_status(), "exact");
 assert_eq!(faults("pile = \"waits\" without until"), [RuleFault::NoEnd { cause: "a".into() }]);
+assert_eq!(faults("pile = \"waits\" without limit"), [RuleFault::NoEnd { cause: "a".into() }]);
 assert_eq!(faults("adviser cause for a key outside adviser_may"), [RuleFault::NotForAdviser { cause: "a".into() }]);
 assert_eq!(faults("recipe that is not in the list"), [RuleFault::UnknownRecipe { cause: "a".into() }]);
-// never quiet: whatever the entry, a pile comes back for each, and only a matching rule gives Waits
-proptest_like(1000, |rules, entries| sort(rules, entries, NOW).len() == entries.len());
 ```
+
+  and `nothing_waits_without_a_matching_rule_an_end_date_and_a_limit`, over 1000 seeded cases:
+
+```rust
+// `model` is what the generator wrote the rules text from. `heaviest` is the test's own reading of
+// it: the ids of all causes with the greatest weight for an entry. It does not call the code of `sort`.
+let sorted = sort(&rules, &entries, now);
+assert_eq!(sorted.len(), entries.len());
+for (entry, got) in entries.iter().zip(&sorted).filter(|(_, got)| matches!(got.pile, Pile::Waits)) {
+    let cause = model.cause(got.cause.as_deref().expect("a waiting entry names its cause"));
+    assert!(matches!(cause.pile, Pile::Waits));
+    assert_eq!(heaviest(&model, entry), [cause.id.as_str()]);           // it fits, and no other weighs as much
+    assert!(now < cause.until.expect("an end date"));
+    assert!(entries_of(&sorted, &cause.id) <= cause.limit.expect("a limit"));
+    assert!(got.came_up.is_none());
+}
+```
+
+  After the 1000 cases the test asserts that each of these occurred at least 50 times: an entry that waits, one that no rule fits, one past the date, one over the limit, one with a conflict. A generator that never makes them would prove nothing.
 
 - [ ] **Step 2:** Run `cargo test -p runbrace-desk --test sort`. Expected: fails to compile, no crate content.
 - [ ] **Step 3:** Implement. The random test uses the seeded generator pattern of `runbrace-testkit/src/episodes.rs`; no new dependency. `parse` uses `toml` with `deny_unknown_fields` and collects all faults, not only the first.
-- [ ] **Step 4:** Run again. Expected: pass.
+- [ ] **Step 4:** Run again. Expected: pass. Then show that the random test can fail: with the date check taken out of `sort`, with the limit check taken out, and with `Waits` as the pile of an entry that no rule fits, it fails each time. Put the three results into the task report and the code back.
 - [ ] **Step 5:** Hand over: `feat(desk): causes and sorting`.
 
 ### Task 3: Reading a ledger
@@ -264,7 +289,9 @@ pub async fn readings(pool: &PgPool) -> Result<Vec<Reading>, StoreError>;
 pub struct DeskLock;                           // one desk per database, as ServeLock is for serve
 ```
 
-An entry that is missing from a good reading is gone. **Held:** if at least 20 entries were open and more than half of them are missing, nothing changes until the next reading says the same (`held_sha256`).
+An entry that is missing from a good reading is gone. **Held:** if a good reading lacks half of the open entries or more, whatever their number (an empty one lacks all of them), nothing changes until the next good reading lacks the same entries. `held_sha256` is the SHA-256 of the sorted tags of the missing entries, so a newer `last_seen` in the rest does not matter. If the next one lacks half or more, but others, it is held anew; if it lacks less than half, it is applied and the hold ends.
+
+A held reading writes `tried_at` and `held_sha256` only. `ok_at` stays, so a ledger that stays held makes the page say how old the list is and ends readiness after three cadences (Task 9). The price: when the last open entry, or half of a few, is really finished, the page shows it one cadence longer.
 
 - [ ] **Step 1: Failing tests**
 
@@ -272,11 +299,21 @@ An entry that is missing from a good reading is gone. **Held:** if at least 20 e
 assert_eq!(apply(&three).await, Applied::Changed { new: 3, gone: 0, moved: 0 });
 assert_eq!(apply(&three).await, Applied::Same);
 assert_eq!(rows_written_by_second_apply, 0);                 // only reading.tried_at / ok_at move
-assert_eq!(apply(&[]).await, Applied::Changed { new: 0, gone: 3, moved: 0 });   // 3 is below 20
-assert_eq!(after_forty_then_none().await, [Applied::Held, Applied::Changed { new: 0, gone: 40, moved: 0 }]);
-assert_eq!(after_forty_none_forty().await, [Applied::Held, Applied::Same]);
-assert_eq!(open_after(note_failure("timeout")).await, 3);    // a failed reading removes nothing
-assert_eq!(same_key_gone_and_back().await, 2);               // two rows, two stretches
+// after(&[4, 2, 2]): on a fresh ledger, one reading each with the first 4, 2 and 2 of the same
+// entries, every one with a newer `last_seen`; the results after the first
+let gone = |n| Applied::Changed { new: 0, gone: n, moved: 0 };
+assert_eq!(after(&[3, 2]).await, [gone(1)]);                          // less than half: at once
+assert_eq!(after(&[1, 0, 0]).await, [Applied::Held, gone(1)]);        // empty: held at any size
+assert_eq!(after(&[3, 0, 0]).await, [Applied::Held, gone(3)]);
+assert_eq!(after(&[4, 2, 2]).await, [Applied::Held, gone(2)]);        // exactly half: held
+assert_eq!(after(&[40, 0, 0]).await, [Applied::Held, gone(40)]);
+assert_eq!(after(&[40, 0, 10, 10]).await, [Applied::Held, Applied::Held, gone(30)]);   // others are missing
+assert_eq!(open_after(&[40, 0, 40]).await, 40);
+assert_eq!(after(&[3, 0, 3, 0]).await[2], Applied::Held);             // the hold had ended in between
+assert_eq!(open_after(&[3, 0]).await, 3);                             // the page still shows them
+assert_eq!(ok_at_after(&[3, 0]).await, ok_at_after(&[3]).await);      // a held reading is not a good list
+assert_eq!(open_after_failure("timeout").await, 3);                   // a failed reading removes nothing
+assert_eq!(same_key_gone_and_back().await, 2);                        // one of three; two rows, two stretches
 assert_eq!(new_rules_same_rows().await, Applied::Changed { new: 0, gone: 0, moved: 1 });
 ```
 
@@ -288,17 +325,19 @@ assert_eq!(new_rules_same_rows().await, Applied::Changed { new: 0, gone: 0, move
 **Files:** Create `crates/runbrace-desk/src/question.rs`, `crates/runbrace-desk-store/src/questions.rs`, `crates/runbrace-desk-store/tests/questions.rs`, `crates/runbrace/examples/questions.example.toml`
 
 **Interfaces:**
-- Consumes: `Rules::causes`, `Sorted`, `StoredEntry`.
+- Consumes: `Rules::causes`, `Sorted`, `Entry::tag`.
 - Produces:
 
 ```rust
 pub struct Button { pub key: String, pub label: String }
 pub struct Question { pub key: String, pub sign: String, pub title: String, pub body: String,
-                      pub buttons: Vec<Button>, pub recommended: Option<String> }
+                      pub buttons: Vec<Button>, pub recommended: Option<String>,
+                      pub covers: Vec<String> }                  // sorted tags of its entries, or the seed's key
 pub struct Seed { pub id: String, pub title: String, pub body: String, pub buttons: Vec<Button>,
                   pub recommended: Option<String> }          // one [[question]] of questions.toml
 pub fn parse_seeds(text: &str) -> Result<Vec<Seed>, Vec<RuleFault>>;
-pub fn questions(rules: &Rules, entries: &[(Entry, Sorted)], seeds: &[Seed]) -> Vec<Question>;
+/// Each entry with the key of its ledger: two ledgers may use the same origin and key.
+pub fn questions(rules: &Rules, entries: &[(&str, &Entry, &Sorted)], seeds: &[Seed]) -> Vec<Question>;
 // store
 pub async fn sync_questions(pool: &PgPool, wanted: &[Question], now: UtcSecond) -> Result<(), StoreError>;
 pub enum Tap { Noted, Closed, UnknownButton }
@@ -306,9 +345,43 @@ pub async fn tap(pool: &PgPool, question: Uuid, sign: &str, button: &str, now: U
 pub async fn mark_done(pool: &PgPool, question: Uuid, text: &str, now: UtcSecond) -> Result<bool, StoreError>;
 ```
 
-`key` is `seed:ID` or `cause:ID`; `sign` is the SHA-256 of the sorted entry keys, or of the seed's text. A cause of the piles `owner` and `adviser` asks one question for all its entries, with the buttons `look` ("Look into it") and `leave` ("Leave it"); in 4b the ones of `adviser` go to the adviser first. Entries without a cause are asked one by one, at most 20; the rest as one question "N more unknown entries".
+Only entries of the piles `owner` and `adviser` are asked about, also those that came up from a cause that waits. Each of them is in exactly one question; the first row that fits decides:
 
-- [ ] **Step 1: Failing tests**
+| Entries | Questions | `key` |
+| --- | --- | --- |
+| `came_up` is `Conflict` | one for all of them: "N entries fit two causes equally well" | `conflict` |
+| with a cause | one for each cause | `cause:ID` |
+| without a cause, the first 20: those of the pile `owner` first, then the ones that are open longest (`since`, then tag) | one for each entry | its tag, `entry:…` |
+| without a cause, the rest | one for each pile: "N more unknown entries", the body with the number per origin | `more:owner`, `more:adviser` |
+| none: a seed | one for each seed | `seed:ID` |
+
+The buttons are `look` ("Look into it") and `leave` ("Leave it"); a seed has its own. In 4b the questions of the pile `adviser` go to the adviser first.
+
+**What a tap is good for:** `sign` is the SHA-256 of everything the owner decides on: title, body, each button's key and label in their order, the recommendation, and for each entry its tag and its status, every part with its length in front. Times are not in it, and the body holds no age and no time of a reading. If a question's sign changes, its row is closed and a new one is opened, so an answer always belongs to the exact text it was given on. If the old one had no answer and the new one covers no further entry, it keeps `opened_at`; it is not a new question for the summary. A number or time that the ledger writes anew into a title would make a new question at each reading; the ledger's query masks it (Task 3).
+
+**What "Leave it" rests on:** the entries, not the sign. A question is not shown while each entry in its `covers` is also in the `covers` of a question whose current answer is `leave` and younger than 30 days. So another wording, another status, an entry less, or an entry that moves from "N more" to a question of its own does not bring it back; one entry that was not left does. A seed rests under its key; who wants it asked again gives it a new `id`.
+
+- [ ] **Step 1: Failing tests**, first the pure ones
+
+```rust
+assert_eq!(keys(&conflicts(3)), ["conflict"]);
+assert_eq!(keys(&came_up_by_date("waits-for-check", 4)), ["cause:waits-for-check"]);
+assert_eq!(keys(&unknown(Adviser, 20)).len(), 20);              // no "N more"
+assert_eq!(keys(&unknown(Adviser, 23)).len(), 21);
+assert_eq!(covers_of("more:adviser", &unknown(Adviser, 23)), the_three_open_shortest());
+let both = [unknown(Adviser, 30), unknown(Owner, 5)].concat();  // the five are the newest
+assert_eq!(asked_one_by_one(&both, Owner), 5);
+assert_eq!(covers_of("more:adviser", &both).len(), 15);         // and no "more:owner"
+assert_ne!(keys(&unknown_in("ledger-a")), keys(&unknown_in("ledger-b")));   // same origin and key
+assert_eq!(every_entry_is_covered_exactly_once(&mixed()), true);
+assert_eq!(keys_hold_no_text_of_the_ledger(&mixed()), true);
+for changed in [Title, Body, ButtonLabel, OneButtonMore, Recommended, EntryStatus, OneEntryMore] {
+    assert_ne!(sign_with(changed), sign(), "{changed:?}");
+}
+for the_same in [LastSeen, Since, OrderOfEntries] { assert_eq!(sign_with(the_same), sign(), "{the_same:?}"); }
+```
+
+  then the ones with the database
 
 ```rust
 assert_eq!(tap(q, &sign, "keep").await, Tap::Noted);
@@ -317,10 +390,19 @@ assert_eq!(current_answer(q).await, "delete");
 assert_eq!(answers_kept(q).await, 2);                           // history keeps both
 assert_eq!(tap(q, &sign, "DROP TABLE").await, Tap::UnknownButton);
 assert_eq!(tap(q, "an older sign", "keep").await, Tap::Closed);
+for changed in [Body, ButtonLabel, Recommended, EntryStatus] {  // the entries are the same ones
+    assert_eq!(tap_from_the_page_before(changed).await, Tap::Closed, "{changed:?}");
+    assert_eq!(answers_after(changed).await, 0, "{changed:?}");
+}
+assert_eq!(opened_at_after(EntryStatus).await, opened_at_before().await);        // no answer yet: not new
+assert!(opened_at_after(OneEntryMore).await > opened_at_before().await);
 assert_eq!(after_done_tap(q).await, Tap::Closed);
 assert_eq!(shown_after_leave(days(29)).await, 0);
 assert_eq!(shown_after_leave(days(31)).await, 1);
-assert_eq!(shown_after_leave_and_a_new_entry(days(1)).await, 1);
+for changed in [Body, EntryStatus, OneEntryLess, MovedOutOfMore] {
+    assert_eq!(shown_after_leave_and(changed, days(1)).await, 0, "{changed:?}");
+}
+assert_eq!(shown_after_leave_and(OneEntryMore, days(1)).await, 1);
 assert_eq!(entry_gone_closes_its_question().await, true);
 assert_eq!(two_taps_at_the_same_moment().await, 2);             // both kept, the later one counts
 ```
@@ -413,6 +495,7 @@ assert_eq!(get("/desk/v1/summary?day=2027-02-30").await.status, 400);
 | `runbrace desk check --rules FILE` | reads the ledgers now, sorts with FILE, prints faults and the number per pile and cause as JSON; writes nothing |
 | `runbrace desk done QUESTION --text TEXT` | marks a noted answer as done |
 | `runbrace desk link` | prints the page's addresses |
+| `runbrace healthcheck` (exists) | asks the desk's listener when the configuration has `[desk]` and no `[[source]]`; otherwise `serve`'s, as today |
 
 ```toml
 [desk]
@@ -441,16 +524,32 @@ query_file = "ledger.sql"
 
 `/health/ready` of the desk is `200` only if every ledger was read well within three cadences, the rules in use are the ones in the file, the database answers, and no summary with content has waited for more than 30 hours. The heartbeat is sent only while it is ready.
 
-- [ ] **Step 1: Failing tests:** `serve` without `[desk]` and `desk serve` without any `[[source]]` both start (`serve` itself keeps refusing an empty source list); the desk never needs the owner's or `runbrace_app`'s password; a second desk on the same database exits with the lock's code; a ledger that is down at the start: the page answers, readiness is `503`, and the reading comes back by itself; a rules file broken while running: the old rules sort on and readiness is `503` with the code `rules_fault`; Ctrl-C and SIGTERM end it within the grace period; no log line contains a title, a link or a token (searched in the captured output); 1000 readings of an unchanged ledger write no entry row.
+The last row of the table is for the container. The image declares `runbrace healthcheck`, which asks `serve`'s port, and it has no shell, which `docker run --health-cmd` needs. The desk's container has a configuration of its own without a source, so the declared check asks the right listener. A configuration with both keeps asking `serve`.
+
+- [ ] **Step 1: Failing tests:** `serve` without `[desk]` and `desk serve` without any `[[source]]` both start (`serve` itself keeps refusing an empty source list); the desk never needs the owner's or `runbrace_app`'s password; a second desk on the same database exits with the lock's code; a ledger that is down at the start: the page answers, readiness is `503`, and the reading comes back by itself; a rules file broken while running: the old rules sort on and readiness is `503` with the code `rules_fault`; Ctrl-C and SIGTERM end it within the grace period; no log line contains a title, a link or a token (searched in the captured output); 1000 readings of an unchanged ledger write no entry row; `runbrace healthcheck` with a configuration that has `[desk]` and no source follows the desk's readiness, and with a source it still asks `serve`.
 - [ ] **Step 2:** Run `cargo test -p runbrace --test desk_serve`. Expected: fails. **Step 3:** Implement. **Step 4:** Run again, then `cargo xtask check` and `cargo xtask linux-test`. Expected: green.
 - [ ] **Step 5:** Measure with 5000 made-up entries: memory of the process and time of one reading. The numbers go into the README; both must stay below 64 MB and 2 s.
 - [ ] **Step 6:** Hand over: `feat(desk): runbrace desk`.
 
-### Task 10: Report
+### Task 10: Runbook and rehearsal
 
-**Files:** Modify `xtask/src/report/{mod,scope,suites,acceptance_table}.rs`; Create `xtask/src/report/g4_rows.rs`
+**Files:** Modify `DEPLOY.md`, `crates/runbrace/tests/deploy_doc.rs`, `xtask/src/deploy.rs`, `README.md` (Container points to it)
 
-- [ ] **Step 1:** `report_path` picks the gate by the milestone's first digit (`1` → G1, `2` → G2, `3` → G3, `4` → G4) instead of `starts_with('2')`; a test names all four.
+**Interfaces:**
+- Consumes: from milestone 3a, `DEPLOY.md` with its worksheet fields, `commands(step)`, `REHEARSAL_STEPS` and `cargo xtask deploy-rehearsal [--image TAG]`.
+- Produces: a section "The problem desk" of `DEPLOY.md` and the rehearsal's step `desk`, before its step `removal`.
+
+The section has, each with what it changes on the host, what can go wrong and how it is undone: the role `runbrace_desk` (its password generated on the host, given to `psql` on standard input), created before `migrate`; a dump; `migrate --plan`, then `migrate`; the desk's configuration and secret files, which hold neither the owner role's nor `runbrace_app`'s password; `desk check`; the desk's container (`--read-only --cap-drop ALL --security-opt no-new-privileges --pull never`, limits, no receipt directory mounted); the one published port, bound to one named address and never to all; how the desk alone is stopped and removed. New values are new fields of the worksheet.
+
+- [ ] **Step 1: Failing tests:** the tests of `deploy_doc.rs` and `the_deploy_document_shows_the_rehearsed_commands` cover the new section by themselves; new are `the_desk_s_role_is_created_before_the_migration` (the order of the commands in the document), `a_published_port_names_its_address` (no `--publish` without one, and not `0.0.0.0` or `[::]`) and `the_desk_s_container_gets_no_other_password_and_no_receipts`.
+- [ ] **Step 2:** Run them. Expected: fail. **Step 3:** Write the section and the step. The rehearsal uses a made-up ledger in a second database of its own server. It proves: `migrate` from the schema of the signed candidate before this one adds exactly the desk's migration; the container is `healthy` by the image's own check; the page answers on the named address with the right link and `404` without it; the desk stopped and removed leaves `serve` healthy and unrestarted.
+- [ ] **Step 4:** `cargo xtask deploy-rehearsal` and `cargo xtask check`. Expected: green, and nothing with the rehearsal's prefix is left. Hand over: `docs(deploy): the desk in the runbook and the rehearsal`
+
+### Task 11: Report
+
+**Files:** Modify `xtask/src/report/{milestones,mod,scope,suites,acceptance_table}.rs`; Create `xtask/src/report/g4.rs`, `g4_rows.rs`, beside `g3.rs` and `g3_rows.rs`
+
+- [ ] **Step 1:** `3a` joins the closed milestones and `OPEN_MILESTONE` becomes `4a`. `report_path` needs no change: milestone 3a made it go by the first digit, and its test names `4a`. A G4 report without a passed candidate build, black-box test, restore rehearsal or deployment rehearsal is a `HOLD`, as for G3.
 - [ ] **Step 2:** One acceptance row for each line of the review focus, the privileges, the page headers and the desk's readiness.
 - [ ] **Step 3:** Independent final review of the branch, fix wave, then the controller's one run of `report --milestone 4a`. Expected: PASS.
 - [ ] **Step 4:** Show the owner the pictures of the page, the numbers and what is not done. Ask for the merge.
@@ -459,16 +558,26 @@ query_file = "ledger.sql"
 
 ## Going live with 4a (operator's side, after milestone 3, own yes)
 
-The operator's files and jobs are built and tested outside the repository, with an undo:
+Every step here follows the rules for live steps of the milestone 3 plan, section 9.2: a yes that names it, the commands of `DEPLOY.md` and no others, its output outside the repositories, a stop condition. The operator's files and jobs are built and tested outside the repository, with an undo.
+
+First Runbrace's own part, in this order:
+
+a. **A new signed candidate,** sequence 2, with `previous_manifest_sha256` of candidate 1: the whole of Gate G3 again as a difference to it, and the owner's signature. Without it nothing is copied to the host.
+b. The new image is copied, checked and loaded.
+c. A dump of Runbrace's database, younger than the next step.
+d. The role `runbrace_desk` is created in the host's database. It must exist before `migrate`, which gives it its rights.
+e. `migrate --plan` must list the desk's migration and nothing else; then `serve` is stopped, `migrate` runs, and `serve` starts from the new image.
+
+Then the desk:
 
 1. `ledger.sql`, and a login role that may only read the ledger. Creating it is a change of access, asked separately.
 2. `rules.toml` and `questions.toml`, renewed on the day. `runbrace desk check` must put every open entry where it belongs, or the difference is explained.
-3. The desk's container: the same signed image as `serve`, with its own memory and processor limit, reachable in the private network only.
+3. The desk's container: the same signed image as `serve`, with a configuration of its own without a source, its own memory and processor limit, and one published port on an address of the private network only. Publishing it is a step with its own yes: until then no container of Runbrace has a published port.
 4. A workflow that asks for the summary once a day, sends it and confirms it.
 5. Other alerts may fall silent only while the desk's `/health/ready` answers 200. Any fault leaves them as loud as before.
 6. A push check in the monitoring for the desk's heartbeat.
 
-Undo: stop the container and put the alert job's file back. Nothing else depends on it.
+Undo: stop the container and put the alert job's file back. Nothing else depends on it. The desk's schema and role can stay; the core never reads them. Going back to the image of candidate 1 is only possible with the dump of step c, because `serve` refuses a database with a migration it does not know.
 
 ## 4b to 4g in outline
 
@@ -488,7 +597,7 @@ Undo: stop the container and put the alert job's file back. Nothing else depends
 | --- | --- |
 | One result per entry; unknown is never quiet; backups, disks, services and security only to the owner | 4a, Task 2 |
 | Page, buttons, "Noted, not done yet", history | 4a, Tasks 5 and 7 |
-| Phone: one summary, silence only while the page works, a check that rings | 4a, Tasks 8 and 9, and going live |
+| Phone: one summary, silence only while the page works, a check that rings | 4a, Tasks 8 to 10, and going live |
 | Adviser: what it gets, the form, 24 hours, 14 days, 20 in a row | 4b |
 | Recipes: proof, undo, one at a time, limits, first week report-only, pause, "Take back" | 4c to 4e |
 | Deletions: list, second question, PIN; monthly question about set-aside files | 4f |
@@ -499,4 +608,4 @@ Undo: stop the container and put the alert job's file back. Nothing else depends
 
 1. **Decision 0022:** accepted on 2026-12-31.
 2. **No interim version as host scripts.** Recommended: it would bring the page sooner, but it would be thrown away once this is live, and it is what Runbrace is meant to replace.
-3. **Milestone 3 goes live before 4a.** Recommended: the first thing that runs on a host should be the smallest one. Its plan is still to be written.
+3. **Milestone 3 goes live before 4a.** Recommended: the first thing that runs on a host should be the smallest one. Its plan was written on 2026-12-31; the owner approved its offline part the same day.
